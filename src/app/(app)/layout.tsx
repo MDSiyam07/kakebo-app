@@ -1,0 +1,25 @@
+import { Sidebar } from '@/components/layout/sidebar'
+import { Header } from '@/components/layout/header'
+
+export default function AppLayout({
+    children,
+}: {
+    children: React.ReactNode
+}) {
+    return (
+        <div className="flex min-h-screen w-full flex-col bg-muted/40 text-foreground">
+            <div className="flex min-h-screen w-full">
+                {/* Desktop Sidebar */}
+                <div className="hidden border-r bg-card/50 md:block">
+                    <Sidebar />
+                </div>
+                <div className="flex flex-col flex-1">
+                    <Header />
+                    <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 bg-background">
+                        {children}
+                    </main>
+                </div>
+            </div>
+        </div>
+    )
+}
