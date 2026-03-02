@@ -24,7 +24,7 @@ export async function login(formData: FormData) {
     const { error } = await supabase.auth.signInWithPassword(data)
 
     if (error) {
-        redirect('/login?message=Could not authenticate user')
+        redirect('/login?message=Email ou mot de passe incorrect')
     }
 
     revalidatePath('/', 'layout')
@@ -44,12 +44,17 @@ export async function signup(formData: FormData) {
         redirect('/dashboard')
     }
 
-    const { error } = await supabase.auth.signUp(data)
+    const { error, data: authData } = await supabase.auth.signUp(data)
 
     if (error) {
-        redirect('/login?message=Could not authenticate user')
+        redirect('/login?message=' + encodeURIComponent('Erreur: ' + error.message))
     }
 
     revalidatePath('/', 'layout')
+
+    if (!authData.session) {
+        redirect('/login?message=' + encodeURIComponent('Inscription réussie ! Veuillez vérifier vos emails pour confirmer votre compte.'))
+    }
+
     redirect('/dashboard')
 }

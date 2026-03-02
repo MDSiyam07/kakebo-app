@@ -8,6 +8,7 @@ create table if not exists users (
   pays text default 'France',
   devise text default 'EUR',
   objectif_epargne_mensuel numeric default 300,
+  onboarding_completed boolean default false,
   created_at timestamptz default now()
 );
 

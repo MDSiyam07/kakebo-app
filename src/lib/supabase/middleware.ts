@@ -36,12 +36,14 @@ export async function updateSession(request: NextRequest) {
     } = await supabase.auth.getUser()
 
     const isAuthRoute = request.nextUrl.pathname.startsWith('/login')
+    const pathname = request.nextUrl.pathname
 
     if (
         !user &&
         !isAuthRoute &&
-        !request.nextUrl.pathname.startsWith('/api') && // Don't block API routes here
-        request.nextUrl.pathname !== '/' // allow landing page
+        !pathname.startsWith('/api') && // Don't block API routes here
+        pathname !== '/' && // allow landing page
+        pathname !== '/kakebo' // allow explainer page
     ) {
         // no user, potentially respond by redirecting the user to the login page
         const url = request.nextUrl.clone()
@@ -49,10 +51,31 @@ export async function updateSession(request: NextRequest) {
         return NextResponse.redirect(url)
     }
 
-    if (user && isAuthRoute) {
-        const url = request.nextUrl.clone()
-        url.pathname = '/dashboard'
-        return NextResponse.redirect(url)
+    if (user) {
+        // Check onboarding status
+        const { data: profile } = await supabase
+            .from('users')
+            .select('onboarding_completed')
+            .eq('id', user.id)
+            .single()
+
+        const hasCompletedOnboarding = profile?.onboarding_completed || false
+
+        // Redirect to onboarding if not completed and outside allowed paths
+        const isExemptRoute = pathname === '/' || pathname.startsWith('/api') || pathname === '/kakebo'
+
+        if (!hasCompletedOnboarding && !isExemptRoute) {
+            const url = request.nextUrl.clone()
+            url.pathname = '/'
+            return NextResponse.redirect(url)
+        }
+
+        // Redirect to dashboard if logged in, onboarded, and trying to access login or landing page
+        if (hasCompletedOnboarding && (isAuthRoute || pathname === '/')) {
+            const url = request.nextUrl.clone()
+            url.pathname = '/dashboard'
+            return NextResponse.redirect(url)
+        }
     }
 
     return supabaseResponse
